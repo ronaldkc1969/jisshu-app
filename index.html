@@ -18,14 +18,14 @@
         .container { max-width: 950px; margin: 0 auto; }
         .card { background: var(--card-bg); padding: 25px; margin-bottom: 20px; border-radius: var(--border-radius); box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
         h2 { font-size: 1.2rem; color: var(--primary-color); border-left: 5px solid var(--primary-color); padding-left: 10px; margin: 0 0 15px 0; }
-
+        
         .form-control { width: 100%; padding: 10px 12px; font-size: 16px; border: 1px solid #ced4da; border-radius: 6px; box-sizing: border-box; margin-top: 5px; }
         .form-control[readonly], .form-control:disabled { background-color: #f1f3f5; color: #495057; cursor: not-allowed; }
-        textarea.form-control { min-height: 240px; line-height: 1.6; }
-
+        textarea.form-control { min-height: 120px; line-height: 1.6; }
+        
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
         .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
-
+        
         .btn { padding: 10px 18px; border-radius: 6px; border: none; font-weight: bold; font-size: 15px; cursor: pointer; transition: 0.2s; text-align: center; }
         .btn:disabled { opacity: 0.6; cursor: not-allowed; }
         .btn-primary { background: var(--primary-color); color: white; width: 100%; }
@@ -36,18 +36,23 @@
         .btn-eval-nav.active { box-shadow: 0 0 0 3px rgba(253,126,20,0.4); }
         .btn-secondary { background: #6c757d; color: white; }
         .btn-sm { padding: 6px 12px; font-size: 13px; }
+        
+        .filter-bar { background: #f8f9fa; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 15px; margin-bottom: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+        .filter-group { display: flex; align-items: center; gap: 8px; }
+        .status-badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 10px; font-weight: bold; background: #e9ecef; color: #495057; }
+        .status-badge.now { background: #d4edda; color: #155724; }
 
         .activity-item { border: 1px solid #e2e8f0; border-radius: 8px; padding: 15px; margin-bottom: 12px; background: #fafafa; position: relative; }
         .activity-header { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
         .remove-btn { position: absolute; top: -8px; right: -8px; background: #dc3545; color: white; border-radius: 50%; width: 24px; height: 24px; border: none; cursor: pointer; font-weight: bold; }
-
+        
         .rating-table { width: 100%; border-collapse: collapse; margin: 15px 0; background: white; font-size: 15px; }
         .rating-table th, .rating-table td { border: 1px solid #dee2e6; padding: 8px; text-align: left; }
         .rating-table th { background-color: #f1f3f5; width: 100px; text-align: center; }
         .eval-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid #f1f3f5; }
         .radio-group { display: flex; gap: 12px; }
         .score-label { font-size: 14px; text-align: center; cursor: pointer; }
-
+        
         .hidden { display: none !important; }
         .date-item { padding: 12px; border-bottom: 1px solid #eee; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
         .date-item:hover { background: #f0f7ff; }
@@ -59,7 +64,7 @@
 
         .admin-student-card { border: 1px solid #dee2e6; border-radius: 8px; padding: 15px; background: #fff; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
         .admin-btn-group { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
-
+        
         @media (max-width: 768px) {
             .grid-2, .grid-3, .activity-header { grid-template-columns: 1fr; }
             .header-flex { flex-direction: column; gap: 10px; align-items: flex-start !important; }
@@ -71,7 +76,7 @@
 <body>
 
 <div class="container">
-    
+    <!-- 1. ログイン画面 -->
     <div id="loginScreen" class="card" style="max-width: 420px; margin: 60px auto;">
         <h2 style="border:none; text-align:center; padding:0; margin-bottom:20px;">実習支援システム ログイン</h2>
         <form id="loginForm">
@@ -88,7 +93,7 @@
         <div id="loginError" style="color: #dc3545; text-align:center; font-size:14px; margin-top:12px; min-height:1.2em;"></div>
     </div>
 
-    
+    <!-- 2. 共通ヘッダー -->
     <div id="appHeader" class="card hidden" style="padding:15px 20px;">
         <div class="header-flex" style="display:flex; justify-content:space-between; align-items:center;">
             <div>
@@ -107,22 +112,38 @@
         </div>
     </div>
 
-    
+    <!-- 3A. 施設用：担当学生選択画面 -->
     <div id="facilitySelectScreen" class="card hidden">
         <h2>確認する実習生を選択してください</h2>
-        <div id="studentSelectList" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:15px; margin-top:15px;"></div>
+        <div class="filter-bar">
+            <div class="filter-group">
+                <label for="facilityYearInput" style="font-size:14px; font-weight:bold; white-space:nowrap;">年度（西暦）で絞り込み:</label>
+                <input type="number" id="facilityYearInput" oninput="renderFacilityStudentList()" class="form-control" style="width:130px; margin:0;" placeholder="例: 2026">
+                <button type="button" onclick="resetYearFilter('facility')" class="btn btn-secondary btn-sm">現在（NOW）に戻す</button>
+            </div>
+            <span id="facilityFilterNote" style="font-size:13px; color:#555;">※現在は状況欄が「NOW」の実習生を表示しています</span>
+        </div>
+        <div id="studentSelectList" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:15px;"></div>
     </div>
 
-    
+    <!-- 3B. 管理者用：全学生一覧＆ページ選択画面 -->
     <div id="adminSelectScreen" class="card hidden">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:15px;">
-            <h2 style="margin:0; border-color:var(--admin-color); color:var(--admin-color);">管理者ページ：実習生一覧（閲覧専用）</h2>
-            <input type="text" id="adminSearchInput" oninput="filterAdminStudents()" class="form-control" style="max-width:260px; margin:0;" placeholder="氏名または学籍番号で検索...">
+        <h2 style="border-color:var(--admin-color); color:var(--admin-color);">管理者ページ：実習生一覧（閲覧専用）</h2>
+        <div class="filter-bar">
+            <div class="filter-group">
+                <label for="adminYearInput" style="font-size:14px; font-weight:bold; white-space:nowrap;">年度（西暦）:</label>
+                <input type="number" id="adminYearInput" oninput="renderAdminStudentList()" class="form-control" style="width:120px; margin:0;" placeholder="例: 2026">
+                <button type="button" onclick="resetYearFilter('admin')" class="btn btn-secondary btn-sm">NOW表示</button>
+            </div>
+            <div class="filter-group" style="flex:1; min-width:200px;">
+                <input type="text" id="adminSearchInput" oninput="renderAdminStudentList()" class="form-control" style="margin:0;" placeholder="氏名または学籍番号で検索...">
+            </div>
+            <div style="width:100%; font-size:13px; color:#555;" id="adminFilterNote">※デフォルトは状況欄が「NOW」の実習生を表示しています</div>
         </div>
         <div id="adminStudentList" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:15px;"></div>
     </div>
 
-    
+    <!-- 4. 実習簿（日誌）画面 -->
     <div id="journalApp" class="hidden">
         <div id="journalReadonlyBanner" class="readonly-banner hidden">👁️ 閲覧専用モードで表示しています（編集・保存はできません）</div>
         <div class="grid-2" id="journalTopGrid">
@@ -163,7 +184,7 @@
 
             <div class="card">
                 <h2>今日一日を振り返って</h2>
-                <textarea id="reflection" class="form-control" style="min-height:440px;"></textarea>
+                <textarea id="reflection" class="form-control" style="min-height:220px;"></textarea>
             </div>
 
             <div class="card">
@@ -173,7 +194,7 @@
 
             <div class="card" style="border: 2px solid #ced4da;">
                 <h2 style="color:#2b8a3e; border-color:#2b8a3e;">実習指導者からのコメント（施設入力欄）</h2>
-                <textarea id="instructorComment" class="form-control" placeholder="指導者コメント未入力" style="min-height:240px;"></textarea>
+                <textarea id="instructorComment" class="form-control" placeholder="指導者コメント未入力" style="min-height:120px;"></textarea>
             </div>
 
             <div id="journalSaveArea" style="position: sticky; bottom: 15px; z-index: 10;">
@@ -182,7 +203,7 @@
         </form>
     </div>
 
-    
+    <!-- 5. 実習事後振り返り画面 -->
     <div id="reflectionApp" class="hidden">
         <div id="reflectionReadonlyBanner" class="readonly-banner hidden">👁️ 閲覧専用モードで表示しています（編集・保存はできません）</div>
         <form id="postReflectionForm">
@@ -190,12 +211,12 @@
                 <h2>実習事後振り返りシート</h2>
                 <div style="margin-bottom:25px;">
                     <label style="font-weight:bold; font-size:16px;">１．全体を振り返って</label>
-                    <textarea id="post_reflection_overall" class="form-control" style="min-height:520px;" placeholder="実習全体を通して学んだこと、印象に残った出来事、自身の成長や課題について具体的に記述してください。"></textarea>
+                    <textarea id="post_reflection_overall" class="form-control" style="min-height:260px;" placeholder="実習全体を通して学んだこと、印象に残った出来事、自身の成長や課題について具体的に記述してください。"></textarea>
                 </div>
 
                 <div style="margin-bottom:15px;">
                     <label style="font-weight:bold; font-size:16px;">２．今回の経験をこれからどう活かすか</label>
-                    <textarea id="post_reflection_future" class="form-control" style="min-height:440px;" placeholder="大学での今後の学習、ゼミ活動、進路選択、国家試験対策や将来の対人援助実践にどう繋げていくかを記述してください。"></textarea>
+                    <textarea id="post_reflection_future" class="form-control" style="min-height:220px;" placeholder="大学での今後の学習、ゼミ活動、進路選択、国家試験対策や将来の対人援助実践にどう繋げていくかを記述してください。"></textarea>
                 </div>
             </div>
 
@@ -205,7 +226,7 @@
         </form>
     </div>
 
-    
+    <!-- 6. 実習評価表画面 -->
     <div id="evalApp" class="hidden">
         <div id="evalReadonlyBanner" class="readonly-banner hidden">👁️ 閲覧専用モードで表示しています（編集・保存はできません）</div>
         <form id="evaluationForm">
@@ -256,11 +277,11 @@
                 <h2>所見・アドバイス</h2>
                 <div style="margin-bottom:15px;">
                     <label>Ｆ．実習生に関する総評</label>
-                    <textarea id="comment-F" class="form-control" style="min-height:240px;"></textarea>
+                    <textarea id="comment-F" class="form-control" style="min-height:120px;"></textarea>
                 </div>
                 <div>
                     <label>Ｇ．実習生へのアドバイス（長所・短所・今後の課題等）</label>
-                    <textarea id="comment-G" class="form-control" style="min-height:240px;"></textarea>
+                    <textarea id="comment-G" class="form-control" style="min-height:120px;"></textarea>
                 </div>
             </div>
 
@@ -272,13 +293,13 @@
 </div>
 
 <script>
-    
+    // ▼ デプロイしたGoogle Apps ScriptのウェブアプリURLを設定してください
     const GAS_URL = "https://script.google.com/macros/s/AKfycbzeju3Z6OTncx_9HZbFPOECYHgJ3Ed4Co6Igec_4815NoS9VuqRbgfaRQCyHjLh3NGWbw/exec";
 
-    let currentUser = null;   
+    let currentUser = null;
     let activeStudent = null;
-    let allStudentsList = [];
-    let knownDates = [];
+    let facilityStudentsList = []; // { id, name, status }
+    let allStudentsList = [];      // { id, name, status }
 
     const evalConfig = {
         'Ａ 基本的知識の理解・習得の状況': {
@@ -318,31 +339,17 @@
     };
 
     const val = (v) => (v === undefined || v === null) ? "" : v;
-    
-    const esc = (s) => String(val(s)).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
-    
     async function callGAS(payload) {
-        if (currentUser && currentUser.token) payload.token = currentUser.token;
         const res = await fetch(GAS_URL, {
             method: "POST",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify(payload)
         });
-        const json = await res.json();
-        if (json && json.code === "AUTH" && payload.action !== "login") {
-            alert(json.message || "セッションが切れました。再度ログインしてください。");
-            location.reload();
-        }
-        return json;
+        return await res.json();
     }
 
-    
-    function ensureOk(res) {
-        if (!res || !res.success) throw new Error((res && (res.message || res.error)) || "");
-    }
-
-    
+    // ログイン処理
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const id = document.getElementById('loginId').value.trim();
@@ -355,7 +362,7 @@
         try {
             const res = await callGAS({ action: "login", id, password: pw });
             if (res.success) {
-                currentUser = { id: res.userId, name: res.userName, role: res.role, token: res.token };
+                currentUser = { id: res.userId, name: res.userName, role: res.role };
                 document.getElementById('loginScreen').classList.add('hidden');
                 document.getElementById('appHeader').classList.remove('hidden');
 
@@ -365,7 +372,7 @@
                     document.getElementById('roleBadge').className = "tag tag-admin";
                     document.getElementById('navAdminSelectBtn').classList.remove('hidden');
                     allStudentsList = res.allStudents || [];
-                    renderAdminStudentList(allStudentsList);
+                    renderAdminStudentList();
                     showScreen('adminSelectScreen');
 
                 } else if (currentUser.role === 'facility') {
@@ -373,10 +380,12 @@
                     document.getElementById('roleBadge').innerText = "実習施設";
                     document.getElementById('roleBadge').className = "tag tag-facility";
                     document.getElementById('navStudentSelectBtn').classList.remove('hidden');
-                    loadFacilityStudentList(res.assignedStudents);
+                    facilityStudentsList = res.assignedStudents || [];
+                    renderFacilityStudentList();
+                    showScreen('facilitySelectScreen');
 
                 } else {
-                    
+                    // 学生氏名には「様」を付けない
                     document.getElementById('userDisplay').innerText = currentUser.name;
                     document.getElementById('roleBadge').innerText = "実習生";
                     document.getElementById('roleBadge').className = "tag tag-student";
@@ -389,59 +398,123 @@
                 errDiv.innerText = res.message || "IDまたはパスワードが正しくありません";
             }
         } catch (e) {
-            errDiv.innerText = "通信エラーが発生しました。GASのデプロイURLとアクセス権限を確認してください。";
+            errDiv.innerText = "通信エラーが発生しました。GASのデプロイURLを確認してください。";
         } finally {
             btn.disabled = false; btn.innerText = "ログイン";
         }
     });
 
-    
-    function renderAdminStudentList(students) {
-        const listDiv = document.getElementById('adminStudentList');
+    // 年度フィルターのリセット（NOW表示に戻す）
+    function resetYearFilter(role) {
+        if (role === 'facility') {
+            document.getElementById('facilityYearInput').value = "";
+            renderFacilityStudentList();
+        } else if (role === 'admin') {
+            document.getElementById('adminYearInput').value = "";
+            renderAdminStudentList();
+        }
+    }
+
+    // 状況欄による絞り込み判定（空欄なら"NOW"一致、西暦入力ならその西暦を含むか判定）
+    function matchStatusByYear(statusStr, yearInput) {
+        const st = String(statusStr || "").trim();
+        const yr = String(yearInput || "").trim();
+        if (yr === "") {
+            // デフォルト：状況欄にNOWが入っている学生
+            return st.toUpperCase().includes("NOW");
+        } else {
+            // 年度入力時：状況欄の西暦年を活用
+            return st.includes(yr);
+        }
+    }
+
+    // 施設用：担当学生リスト描画
+    function renderFacilityStudentList() {
+        const listDiv = document.getElementById('studentSelectList');
+        const yearVal = document.getElementById('facilityYearInput').value.trim();
+        const noteEl = document.getElementById('facilityFilterNote');
+        
         listDiv.innerHTML = "";
-        if (!students || students.length === 0) {
-            listDiv.innerHTML = "<p>該当する実習生が登録されていません。</p>";
+        noteEl.innerText = yearVal 
+            ? `※状況欄に「${yearVal}」が含まれる実習生を表示しています` 
+            : `※現在は状況欄が「NOW」の実習生を表示しています`;
+
+        const filtered = facilityStudentsList.filter(st => matchStatusByYear(st.status, yearVal));
+
+        if (filtered.length === 0) {
+            listDiv.innerHTML = `<p style="grid-column:1/-1; color:#666;">該当する実習生がいません（状況欄: ${yearVal || 'NOW'}）。</p>`;
             return;
         }
-        students.forEach(st => {
+
+        filtered.forEach(st => {
+            const isNow = String(st.status || "").toUpperCase().includes("NOW");
             const card = document.createElement('div');
-            card.className = "admin-student-card";
+            card.className = "card";
+            card.style.cssText = "margin-bottom:0; cursor:pointer; border:1px solid #ced4da; text-align:center; padding:15px;";
             card.innerHTML = `
-                <div>
-                    <div style="font-size:13px; color:#666;">学籍番号: ${esc(st.id)}</div>
-                    <strong style="font-size:17px;">${esc(st.name)}</strong>
-                </div>
-                <div class="admin-btn-group">
-                    <button type="button" class="btn btn-primary btn-sm" data-tab="journal">実習簿</button>
-                    <button type="button" class="btn btn-secondary btn-sm" style="background:#17a2b8;" data-tab="reflection">振り返り</button>
-                    <button type="button" class="btn btn-eval-nav btn-sm" data-tab="eval">評価</button>
-                </div>
+                <div style="margin-bottom:6px;"><span class="status-badge ${isNow ? 'now' : ''}">${st.status || '未設定'}</span></div>
+                <strong style="font-size:17px;">${st.name}</strong><br>
+                <span style="font-size:13px; color:#666;">学籍番号: ${st.id}</span>
             `;
-            card.querySelectorAll('button[data-tab]').forEach(b => {
-                b.addEventListener('click', () => adminJumpTo(st.id, st.name, b.dataset.tab));
-            });
+            card.onclick = () => selectStudentByFacility(st);
             listDiv.appendChild(card);
         });
     }
 
-    function filterAdminStudents() {
+    // 管理者用：学生リスト描画
+    function renderAdminStudentList() {
+        const listDiv = document.getElementById('adminStudentList');
+        const yearVal = document.getElementById('adminYearInput').value.trim();
         const q = document.getElementById('adminSearchInput').value.trim().toLowerCase();
-        const filtered = allStudentsList.filter(st =>
-            String(st.id).toLowerCase().includes(q) || String(st.name).toLowerCase().includes(q)
-        );
-        renderAdminStudentList(filtered);
+        const noteEl = document.getElementById('adminFilterNote');
+
+        listDiv.innerHTML = "";
+        noteEl.innerText = yearVal 
+            ? `※状況欄に「${yearVal}」が含まれる実習生を表示しています` 
+            : `※デフォルトは状況欄が「NOW」の実習生を表示しています`;
+
+        const filtered = allStudentsList.filter(st => {
+            const matchYear = matchStatusByYear(st.status, yearVal);
+            const matchText = !q || String(st.id).toLowerCase().includes(q) || String(st.name).toLowerCase().includes(q);
+            return matchYear && matchText;
+        });
+
+        if (filtered.length === 0) {
+            listDiv.innerHTML = `<p style="grid-column:1/-1; color:#666;">該当する実習生が登録されていません（状況欄: ${yearVal || 'NOW'}）。</p>`;
+            return;
+        }
+
+        filtered.forEach(st => {
+            const isNow = String(st.status || "").toUpperCase().includes("NOW");
+            const card = document.createElement('div');
+            card.className = "admin-student-card";
+            card.innerHTML = `
+                <div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                        <span style="font-size:13px; color:#666;">学籍番号: ${st.id}</span>
+                        <span class="status-badge ${isNow ? 'now' : ''}">${st.status || '未設定'}</span>
+                    </div>
+                    <strong style="font-size:17px;">${st.name}</strong>
+                </div>
+                <div class="admin-btn-group">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="adminJumpTo('${st.id}', '${st.name}', 'journal')">実習簿</button>
+                    <button type="button" class="btn btn-secondary btn-sm" style="background:#17a2b8;" onclick="adminJumpTo('${st.id}', '${st.name}', 'reflection')">振り返り</button>
+                    <button type="button" class="btn btn-eval-nav btn-sm" onclick="adminJumpTo('${st.id}', '${st.name}', 'eval')">評価</button>
+                </div>
+            `;
+            listDiv.appendChild(card);
+        });
     }
 
     function adminJumpTo(studentId, studentName, targetTab) {
         activeStudent = { id: studentId, name: studentName };
         document.getElementById('targetStudentDisplay').innerText = `【閲覧中: ${studentName} (${studentId})】`;
-
+        
         document.getElementById('navJournalBtn').classList.remove('hidden');
         document.getElementById('navReflectionBtn').classList.remove('hidden');
         document.getElementById('navEvalBtn').classList.remove('hidden');
 
         setupAdminReadonlyView();
-        document.getElementById('journalForm').classList.add('hidden');
 
         if (targetTab === 'journal') openJournalScreen();
         else if (targetTab === 'reflection') openReflectionScreen();
@@ -474,26 +547,6 @@
         });
     }
 
-    function loadFacilityStudentList(students) {
-        showScreen('facilitySelectScreen');
-        const listDiv = document.getElementById('studentSelectList');
-        listDiv.innerHTML = "";
-
-        if (!students || students.length === 0) {
-            listDiv.innerHTML = "<p>担当の実習生が登録されていません（assignmentsシートを確認してください）。</p>";
-            return;
-        }
-
-        students.forEach(st => {
-            const card = document.createElement('div');
-            card.className = "card";
-            card.style.cssText = "margin-bottom:0; cursor:pointer; border:1px solid #ced4da; text-align:center; padding:15px;";
-            card.innerHTML = `<strong>${esc(st.name)}</strong><br><span style="font-size:13px; color:#666;">学籍番号: ${esc(st.id)}</span>`;
-            card.onclick = () => selectStudentByFacility(st);
-            listDiv.appendChild(card);
-        });
-    }
-
     function selectStudentByFacility(st) {
         activeStudent = st;
         document.getElementById('targetStudentDisplay').innerText = `【対象学生: ${st.name} (${st.id})】`;
@@ -501,8 +554,6 @@
         document.getElementById('navReflectionBtn').classList.remove('hidden');
         document.getElementById('navEvalBtn').classList.remove('hidden');
         setupFacilityView();
-        // 前の学生のフォーム内容が残らないよう閉じておく
-        document.getElementById('journalForm').classList.add('hidden');
         openJournalScreen();
     }
 
@@ -598,17 +649,13 @@
         listDiv.innerHTML = "<div style='padding:10px;'>読み込み中...</div>";
         try {
             const res = await callGAS({ action: "getJournalDates", studentId: activeStudent.id });
-            knownDates = (res && res.dates) ? res.dates : [];
-            if (knownDates.length > 0) {
-                listDiv.innerHTML = knownDates.map(d => `
-                    <div class="date-item" data-date="${esc(d)}">
-                        <span>📅 <strong>${esc(d)}</strong></span>
+            if (res.dates && res.dates.length > 0) {
+                listDiv.innerHTML = res.dates.map(d => `
+                    <div class="date-item" onclick="loadJournalDate('${d}')">
+                        <span>📅 <strong>${d}</strong></span>
                         <span style="color:var(--primary-color); font-weight:bold;">開く ></span>
                     </div>
                 `).join('');
-                listDiv.querySelectorAll('.date-item').forEach(el => {
-                    el.addEventListener('click', () => loadJournalDate(el.dataset.date));
-                });
             } else {
                 listDiv.innerHTML = "<p style='padding:15px; color:#666; margin:0;'>日誌データはまだありません</p>";
             }
@@ -620,11 +667,6 @@
     function createNewEntry() {
         const date = document.getElementById('newDate').value;
         if (!date) return alert("日付を選択してください");
-        // 既に日誌がある日付は、空のフォームで上書きしないよう既存内容を開く
-        if (knownDates.includes(date)) {
-            alert("この日付の日誌は既にあります。保存済みの内容を開きます。");
-            return loadJournalDate(date);
-        }
         document.getElementById('journalForm').reset();
         document.getElementById('practiceDate').value = date;
         document.getElementById('activityContainer').innerHTML = "";
@@ -657,8 +699,6 @@
             document.getElementById('tomorrowTasks').value = val(d[9]);
             document.getElementById('instructorComment').value = val(d[10]);
             document.getElementById('journalForm').scrollIntoView({ behavior: "smooth" });
-        } else {
-            alert("日誌を読み込めませんでした。" + (res.message ? "\n" + res.message : ""));
         }
     }
 
@@ -672,19 +712,19 @@
                     <div>
                         <label style="font-size:12px; font-weight:bold;">時間</label>
                         <div style="display:flex; align-items:center; gap:5px;">
-                            <input type="time" class="act-start form-control" value="${esc(start)}" ${isReadOnly ? 'readonly' : ''} style="padding:6px;">
+                            <input type="time" class="act-start form-control" value="${start}" ${isReadOnly ? 'readonly' : ''} style="padding:6px;">
                             <span>～</span>
-                            <input type="time" class="act-end form-control" value="${esc(end)}" ${isReadOnly ? 'readonly' : ''} style="padding:6px;">
+                            <input type="time" class="act-end form-control" value="${end}" ${isReadOnly ? 'readonly' : ''} style="padding:6px;">
                         </div>
                     </div>
                     <div>
                         <label style="font-size:12px; font-weight:bold;">日程</label>
-                        <input type="text" class="act-sched form-control" value="${esc(schedule)}" ${isReadOnly ? 'readonly' : ''} style="padding:7px;">
+                        <input type="text" class="act-sched form-control" value="${schedule}" ${isReadOnly ? 'readonly' : ''} style="padding:7px;">
                     </div>
                 </div>
                 <div>
                     <label style="font-size:12px; font-weight:bold;">行動内容</label>
-                    <textarea class="act-action form-control" ${isReadOnly ? 'readonly' : ''} style="min-height:140px;">${esc(action)}</textarea>
+                    <textarea class="act-action form-control" ${isReadOnly ? 'readonly' : ''} style="min-height:70px;">${action}</textarea>
                 </div>
             </div>
         `;
@@ -721,11 +761,11 @@
         };
 
         try {
-            ensureOk(await callGAS(payload));
+            await callGAS(payload);
             alert("実習簿を保存・更新しました。");
             refreshDateList();
         } catch (err) {
-            alert("保存に失敗しました。" + (err.message ? "\n" + err.message : ""));
+            alert("保存に失敗しました。");
         } finally {
             btn.innerText = "実習簿を保存・更新"; btn.disabled = false;
         }
@@ -746,10 +786,10 @@
         };
 
         try {
-            ensureOk(await callGAS(payload));
+            await callGAS(payload);
             alert("事後振り返りを保存しました。");
-        } catch(err) {
-            alert("保存に失敗しました。" + (err.message ? "\n" + err.message : ""));
+        } catch(e) {
+            alert("保存に失敗しました。");
         } finally {
             btn.innerText = "事後振り返りを保存・更新"; btn.disabled = false;
         }
@@ -776,7 +816,7 @@
                 `;
             });
             html += `<p style="margin-top:15px; font-weight:bold; font-size:15px;">【所見】</p>
-                     <textarea id="view-${conf.prefix}" class="form-control" style="min-height:180px;"></textarea></section>`;
+                     <textarea id="view-${conf.prefix}" class="form-control" style="min-height:90px;"></textarea></section>`;
         }
         document.getElementById('evalSectionsContainer').innerHTML = html;
         document.getElementById('group-E').innerHTML = [5, 4, 3, 2, 1, '非該当'].map(v => `
@@ -853,10 +893,10 @@
         formData.push(document.getElementById('comment-G').value);
 
         try {
-            ensureOk(await callGAS({ action: "saveEvaluation", formData }));
+            await callGAS({ action: "saveEvaluation", formData });
             alert("実習評価表を保存・更新しました。");
-        } catch(err) {
-            alert("評価データの保存に失敗しました。" + (err.message ? "\n" + err.message : ""));
+        } catch(e) {
+            alert("評価データの保存に失敗しました。");
         } finally {
             btn.disabled = false; btn.innerText = "評価表を保存・更新する";
         }
