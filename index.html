@@ -35,6 +35,7 @@
         .btn-eval-nav { background: #fd7e14; color: white; }
         .btn-eval-nav.active { box-shadow: 0 0 0 3px rgba(253,126,20,0.4); }
         .btn-secondary { background: #6c757d; color: white; }
+        .btn-pdf { background: #343a40; color: white; }
         .btn-sm { padding: 6px 12px; font-size: 13px; }
         
         .filter-bar { background: #f8f9fa; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 15px; margin-bottom: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
@@ -64,6 +65,9 @@
 
         .admin-student-card { border: 1px solid #dee2e6; border-radius: 8px; padding: 15px; background: #fff; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
         .admin-btn-group { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+
+        /* 印刷時のみ表示するタイトルヘッダー */
+        .print-only-header { display: none; }
         
         @media (max-width: 768px) {
             .grid-2, .grid-3, .activity-header { grid-template-columns: 1fr; }
@@ -71,11 +75,112 @@
             .nav-group { width: 100%; display: flex; flex-wrap: wrap; gap: 5px; }
             .eval-row { flex-direction: column; align-items: flex-start; gap: 8px; }
         }
+
+        /* =====================================
+           PDF出力・印刷用スタイル (@media print)
+           ===================================== */
+        @media print {
+            @page {
+                size: A4;
+                margin: 12mm;
+            }
+            body {
+                background-color: #ffffff !important;
+                padding: 0 !important;
+                font-size: 12px !important;
+                line-height: 1.4 !important;
+                color: #000 !important;
+            }
+            .container {
+                max-width: 100% !important;
+                margin: 0 !important;
+            }
+            /* 画面操作系UIをすべて非表示 */
+            #appHeader,
+            #journalTopGrid,
+            #journalSaveArea,
+            #reflectionSaveArea,
+            #evalSaveArea,
+            #addActivityBtn,
+            .remove-btn,
+            .readonly-banner,
+            .filter-bar,
+            .no-print {
+                display: none !important;
+            }
+            /* 印刷用ヘッダーを表示 */
+            .print-only-header {
+                display: block !important;
+                border-bottom: 2px solid #333;
+                padding-bottom: 8px;
+                margin-bottom: 14px;
+            }
+            .print-only-header h1 {
+                font-size: 16px;
+                margin: 0 0 4px 0;
+            }
+            .print-only-header p {
+                font-size: 12px;
+                margin: 0;
+                color: #333;
+            }
+            /* カードを書類風に調整 */
+            .card {
+                box-shadow: none !important;
+                border: 1px solid #bbb !important;
+                border-radius: 4px !important;
+                margin-bottom: 10px !important;
+                padding: 12px 14px !important;
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            h2 {
+                font-size: 13px !important;
+                margin: 0 0 8px 0 !important;
+                border-left: 4px solid #333 !important;
+                color: #000 !important;
+            }
+            .form-control,
+            textarea.form-control {
+                border: none !important;
+                border-bottom: 1px solid #ddd !important;
+                background: transparent !important;
+                color: #000 !important;
+                padding: 3px 0 !important;
+                font-size: 12px !important;
+                resize: none !important;
+                overflow: visible !important;
+                min-height: auto !important;
+            }
+            .activity-item {
+                background: #fff !important;
+                border: 1px solid #ccc !important;
+                padding: 8px 10px !important;
+                margin-bottom: 8px !important;
+                break-inside: avoid;
+            }
+            .eval-row {
+                padding: 6px 0 !important;
+            }
+            .rating-table th, .rating-table td {
+                padding: 4px 6px !important;
+                font-size: 11px !important;
+            }
+            label {
+                font-size: 11px !important;
+            }
+        }
     </style>
 </head>
 <body>
 
 <div class="container">
+    <!-- 印刷・PDF出力時のみ表示される帳票ヘッダー -->
+    <div id="printHeader" class="print-only-header">
+        <h1 id="printTitle">ソーシャルワーク実習記録</h1>
+        <p id="printMeta"></p>
+    </div>
+
     <!-- 1. ログイン画面 -->
     <div id="loginScreen" class="card" style="max-width: 420px; margin: 60px auto;">
         <h2 style="border:none; text-align:center; padding:0; margin-bottom:20px;">実習支援システム ログイン</h2>
@@ -107,7 +212,8 @@
                 <button id="navJournalBtn" onclick="openJournalScreen()" class="btn btn-nav hidden">実習簿</button>
                 <button id="navReflectionBtn" onclick="openReflectionScreen()" class="btn btn-nav hidden">事後振り返り</button>
                 <button id="navEvalBtn" onclick="openEvaluationScreen()" class="btn btn-eval-nav hidden">実習評価 ➔</button>
-                <button onclick="location.reload()" class="btn btn-secondary" style="font-size:13px; padding:6px 12px;">ログアウト</button>
+                <button id="navPdfBtn" type="button" onclick="printCurrentPage()" class="btn btn-pdf hidden" style="font-size:13px; padding:8px 12px;">📄 PDF保存</button>
+                <button onclick="location.reload()" class="btn btn-secondary" style="font-size:13px; padding:8px 12px;">ログアウト</button>
             </div>
         </div>
     </div>
@@ -293,13 +399,14 @@
 </div>
 
 <script>
-    // ▼ デプロイしたGoogle Apps ScriptのウェブアプリURLを設定してください
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbx5YNXJoyvlrWsG06F72hQyyeObXcj8P6tkB2rBU62J10sHyRgRsZsdvU_bykZ9WBjidg/exec";
+    // ▼ デプロイしたGoogle Apps ScriptのウェブアプリURL
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbzBuU4I8fuECSldym_-c2KDY8gVFGCwAIyjZdMqWr5nH88u9xiqgBbU71ylaA56GQyy8A/exec";
 
     let currentUser = null;
     let activeStudent = null;
-    let facilityStudentsList = []; // { id, name, status }
-    let allStudentsList = [];      // { id, name, status }
+    let activeScreenId = null;
+    let facilityStudentsList = [];
+    let allStudentsList = [];
 
     const evalConfig = {
         'Ａ 基本的知識の理解・習得の状況': {
@@ -349,6 +456,37 @@
         return await res.json();
     }
 
+    // PDF出力（印刷ダイアログ起動）処理
+    function printCurrentPage() {
+        const titleMap = {
+            journalApp: "ソーシャルワーク実習簿（日誌）",
+            reflectionApp: "ソーシャルワーク実習 事後振り返りシート",
+            evalApp: "ソーシャルワーク実習 評価表"
+        };
+        const title = titleMap[activeScreenId] || "ソーシャルワーク実習記録";
+        document.getElementById('printTitle').innerText = title;
+
+        const studentInfo = activeStudent
+            ? `実習生：${activeStudent.name}（学籍番号：${activeStudent.id}）`
+            : "";
+        const dateStr = (activeScreenId === 'journalApp' && document.getElementById('practiceDate').value)
+            ? ` ／ 実習日：${document.getElementById('practiceDate').value}`
+            : "";
+        document.getElementById('printMeta').innerText = studentInfo + dateStr;
+
+        expandAllTextareasForPrint();
+        window.print();
+    }
+
+    function expandAllTextareasForPrint() {
+        document.querySelectorAll('textarea').forEach(ta => {
+            ta.style.height = 'auto';
+            ta.style.height = (ta.scrollHeight + 12) + 'px';
+        });
+    }
+
+    window.addEventListener('beforeprint', expandAllTextareasForPrint);
+
     // ログイン処理
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -385,7 +523,6 @@
                     showScreen('facilitySelectScreen');
 
                 } else {
-                    // 学生氏名には「様」を付けない
                     document.getElementById('userDisplay').innerText = currentUser.name;
                     document.getElementById('roleBadge').innerText = "実習生";
                     document.getElementById('roleBadge').className = "tag tag-student";
@@ -404,7 +541,6 @@
         }
     });
 
-    // 年度フィルターのリセット（NOW表示に戻す）
     function resetYearFilter(role) {
         if (role === 'facility') {
             document.getElementById('facilityYearInput').value = "";
@@ -415,20 +551,13 @@
         }
     }
 
-    // 状況欄による絞り込み判定（空欄なら"NOW"一致、西暦入力ならその西暦を含むか判定）
     function matchStatusByYear(statusStr, yearInput) {
         const st = String(statusStr || "").trim();
         const yr = String(yearInput || "").trim();
-        if (yr === "") {
-            // デフォルト：状況欄にNOWが入っている学生
-            return st.toUpperCase().includes("NOW");
-        } else {
-            // 年度入力時：状況欄の西暦年を活用
-            return st.includes(yr);
-        }
+        if (yr === "") return st.toUpperCase().includes("NOW");
+        return st.includes(yr);
     }
 
-    // 施設用：担当学生リスト描画
     function renderFacilityStudentList() {
         const listDiv = document.getElementById('studentSelectList');
         const yearVal = document.getElementById('facilityYearInput').value.trim();
@@ -461,7 +590,6 @@
         });
     }
 
-    // 管理者用：学生リスト描画
     function renderAdminStudentList() {
         const listDiv = document.getElementById('adminStudentList');
         const yearVal = document.getElementById('adminYearInput').value.trim();
@@ -586,11 +714,20 @@
     }
 
     function showScreen(screenId) {
+        activeScreenId = screenId;
         ['facilitySelectScreen', 'adminSelectScreen', 'journalApp', 'reflectionApp', 'evalApp'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.classList.add('hidden');
         });
         document.getElementById(screenId).classList.remove('hidden');
+
+        // 帳票画面（実習簿・振り返り・評価）を表示している時だけPDF保存ボタンを表示
+        const pdfBtn = document.getElementById('navPdfBtn');
+        if (['journalApp', 'reflectionApp', 'evalApp'].includes(screenId)) {
+            pdfBtn.classList.remove('hidden');
+        } else {
+            pdfBtn.classList.add('hidden');
+        }
 
         document.getElementById('navJournalBtn').classList.remove('active');
         document.getElementById('navReflectionBtn').classList.remove('active');
